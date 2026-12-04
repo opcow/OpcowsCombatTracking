@@ -1,0 +1,6 @@
+package-as: OpcowsCombatTracking
+
+manual-changelog: CHANGELOG.md
+
+ignore:
+  - .claude
