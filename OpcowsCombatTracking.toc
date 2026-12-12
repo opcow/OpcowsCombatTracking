@@ -7,6 +7,7 @@
 ## AddonCompartmentFunc: OpcowsCombatTracking_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: OpcowsCombatTracking_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: OpcowsCombatTracking_OnAddonCompartmentLeave
+## X-Curse-Project-ID: 1869898
 ## SavedVariables: OpcowsCombatTrackingKinds
 ## SavedVariablesPerCharacter: OpcowsCombatTrackingDB
 OpcowsCombatTracking.lua
