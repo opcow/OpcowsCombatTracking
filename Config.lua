@@ -37,6 +37,8 @@ local function Choices(parent, title, set)
             if not r then
                 r = Check(self, function(b)
                     set(b.value)
+                    -- picked by you: from now on the choices are yours (see db.chosen)
+                    OCT.DB().chosen = true
                     OCT.RefreshConfig()
                 end)
                 r:SetPoint("TOPLEFT", 0, -18 - (i - 1) * ROW)
@@ -128,7 +130,9 @@ local function CreateConfig()
 
     local kindTip = { "Its creature type", function()
         return "Track Beasts for a beast, Track Undead for a skeleton ... No change when you have no "
-            .. "track for its type, or its type isn't known yet.\n\nForever hides a live enemy's type, "
+            .. "track for its type. When its type isn't known, the \"Its type unknown\" choice: in an "
+            .. "instance that's every mob, as Forever hides even which mob it is there."
+            .. "\n\nForever hides a live enemy's type, "
             .. "so it's learned as you play: from corpses, neutral mobs and nameplates, for all your "
             .. "characters. Beasts with a family (Spider, Wolf ...) are known at once.\n\n"
             .. OCT.KnownCount() .. " kinds of mob learned so far. /oct kind shows your target's."
@@ -136,8 +140,18 @@ local function CreateConfig()
 
     local combat = Choices(f, "Enemy targeted", function(v) OCT.DB().combat = v end)
     combat:SetPoint("TOPLEFT", inCombat, "BOTTOMLEFT", 4, -12)
+    -- shown only with "Its creature type" picked
+    local unknown = Choices(f, "Its type unknown", function(v) OCT.DB().unknown = v end)
+    unknown:SetPoint("TOPLEFT", combat, "TOPRIGHT", 10, 0)
     local leave = Choices(f, "No enemy targeted", function(v) OCT.DB().leave = v end)
-    leave:SetPoint("TOPLEFT", combat, "TOPRIGHT", 10, 0)
+    local revive = Choices(f, "After you're revived", function(v) OCT.DB().revive = v end)
+    revive:SetPoint("TOPLEFT", leave, "TOPRIGHT", 10, 0)
+    local reviveTip = { "After you're revived", function()
+        return "Turned on a second after you're resurrected, take the spirit healer or get back to "
+            .. "your corpse. In combat it waits for the fight to end, unless \"Also switch in "
+            .. "combat\" is on. This replaces going back to \"No enemy targeted\" after the fight you "
+            .. "died in."
+    end }
 
     local note = Label(f, "", "GameFontDisableSmall")
     note:SetWidth(COLUMN * 2)
@@ -155,10 +169,17 @@ local function CreateConfig()
             { value = "last", text = "Last fought with (" .. last .. ")" },
             { value = "same", text = "No change" },
         }
+        local u = {
+            { value = "same", text = "No change" },
+            { value = "last", text = "Last fought with (" .. last .. ")" },
+        }
         local l = { { value = "same", text = "No change" }, { value = "off", text = "Nothing" } }
+        local r = { { value = "same", text = "No change", tip = reviveTip } }
         for _, t in ipairs(types) do
             c[#c + 1] = { value = t.name, text = Name(t) }
+            u[#u + 1] = { value = t.name, text = Name(t) }
             l[#l + 1] = { value = t.name, text = Name(t) }
+            r[#r + 1] = { value = t.name, text = Name(t), tip = reviveTip }
         end
         if #types == 0 then
             note:SetText("|cffff6060No tracking spells found.|r Type /oct list and send what it prints.")
@@ -168,10 +189,21 @@ local function CreateConfig()
                 .. "you picked yourself stays, unless the enemy's creature type is tracked.")
         end
         combat:Fill(c, db.combat)
+        unknown:Fill(u, db.unknown)
         leave:Fill(l, db.leave)
+        revive:Fill(r, db.revive)
+        local byKind = db.combat == "kind"
+        unknown:SetShown(byKind)
+        leave:ClearAllPoints()
+        leave:SetPoint("TOPLEFT", byKind and unknown or combat, "TOPRIGHT", 10, 0)
+        local columns = byKind and 4 or 3
+        self:SetWidth(COLUMN * columns + 20 + 10 * columns)
+        note:SetWidth(COLUMN * columns + 10 * (columns - 1))
+        local tallest = math.max(combat:GetHeight(), leave:GetHeight(), revive:GetHeight(),
+            byKind and unknown:GetHeight() or 0)
         note:ClearAllPoints()
-        note:SetPoint("TOPLEFT", combat, "TOPLEFT", 0, -math.max(combat:GetHeight(), leave:GetHeight()) - 8)
-        self:SetHeight(30 + 78 + 12 + math.max(combat:GetHeight(), leave:GetHeight()) + 8 + 30 + 12)
+        note:SetPoint("TOPLEFT", combat, "TOPLEFT", 0, -tallest - 8)
+        self:SetHeight(30 + 78 + 12 + tallest + 8 + 30 + 12)
     end
 
     f:SetScript("OnShow", function(self) self:Refresh() end)
@@ -206,6 +238,8 @@ function OpcowsCombatTracking_OnAddonCompartmentEnter(_, button)
         local leave = db.leave == "same" and "no change" or db.leave == "off" and "nothing" or db.leave
         GameTooltip:AddLine("Enemy targeted: " .. OCT.CombatText(), 0.5, 0.5, 0.5)
         GameTooltip:AddLine("No enemy targeted: " .. leave, 0.5, 0.5, 0.5)
+        GameTooltip:AddLine("After you're revived: " .. (db.revive == "same" and "no change" or db.revive),
+            0.5, 0.5, 0.5)
     end
     GameTooltip:Show()
 end

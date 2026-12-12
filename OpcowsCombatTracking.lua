@@ -16,14 +16,23 @@ local PREFIX = "|cff66ccffCombat Tracking:|r "
 local DELAY = 2
 -- how often that's checked
 local TICK = 0.25
+-- seconds after being revived before the revive choice is turned on
+local REVIVE_DELAY = 1
 
 -- db.combat: with an enemy targeted, "kind" (the tracking for its creature type, no change when
 -- that isn't known or you have no such track), "last", "same" (no change) or a tracking type's name
 -- db.leave: with no enemy targeted, "same" (no change), "off" (nothing) or a tracking type's name
 -- db.lastCombat: the type that was on when the last fight ended
 -- db.inCombat: switch for the target in combat too, at the cost of a global cooldown
+-- db.unknown: with combat "kind", for an enemy whose type can't be told (every mob in an instance,
+-- where Forever hides GUIDs too): "same" (no change), "last" or a tracking type's name
+-- db.revive: after you're revived (resurrected, spirit healer, back to your corpse), "same" (no
+-- change) or a tracking type's name, turned on REVIVE_DELAY seconds later, after combat unless
+-- db.inCombat
+-- db.chosen: true once you've picked a choice in the options. Until then nothing ever switches:
+-- every choice defaults to no change.
 local DEFAULTS = {
-    enabled = true, combat = "last", leave = "same", inCombat = false,
+    enabled = true, combat = "same", leave = "same", inCombat = false, unknown = "same", revive = "same",
     minimap = { angle = 200 },
 }
 
@@ -88,10 +97,21 @@ function OCT.CombatChoice()
     return db.combat
 end
 
+-- with combat "kind", the type an enemy of unknown type switches to, or nil for no change
+function OCT.UnknownChoice()
+    if db.combat ~= "kind" or db.unknown == "same" then
+        return nil
+    end
+    if db.unknown == "last" then
+        return db.lastCombat
+    end
+    return db.unknown
+end
+
 -- the enemy-targeted choice in words, for tooltips
 function OCT.CombatText()
     if db.combat == "kind" then
-        return "its creature type"
+        return "its creature type, else " .. (OCT.UnknownChoice() or "no change")
     elseif db.combat == "same" then
         return "no change"
     end
@@ -240,22 +260,34 @@ end
 
 -- what's on can be switched away from: a Find type, or one this addon turns on
 local function Switchable(name)
-    return name:find("^Find ") or name == db.leave or name == OCT.CombatChoice() or name == kindPick
+    return name:find("^Find ") or name == db.leave or name == OCT.CombatChoice()
+        or name == OCT.UnknownChoice() or name == kindPick or name == db.revive
+end
+
+-- you're dead or a ghost: nothing switches until you're revived
+local function PlayerDead()
+    local dead = UnitIsDeadOrGhost("player")
+    return not issecret(dead) and dead and true or false
 end
 
 -- an enemy targeted: the tracking for its type, or the enemy-targeted choice
 local function SwitchForTarget()
-    if db.combat == "kind" then
-        -- no change when the type isn't known or there's no track for it (no Track Humanoids yet)
-        local pick = TrackFor(OCT.KindOf("target"))
-        if pick then
-            Set(pick, true)
-            kindPick = pick.name
-            owed = true
-        end
-        return
-    end
     local want = OCT.CombatChoice()
+    if db.combat == "kind" then
+        local kind = OCT.KindOf("target")
+        if kind then
+            -- no change when there's no track for it (no Track Humanoids yet)
+            local pick = TrackFor(kind)
+            if pick then
+                Set(pick, true)
+                kindPick = pick.name
+                owed = true
+            end
+            return
+        end
+        -- type unknown: the unknown-type choice, like a picked type below
+        want = OCT.UnknownChoice()
+    end
     local t = want and Find(want)
     if not t or t.active then
         return
@@ -290,9 +322,22 @@ local function SwitchBack()
     end
 end
 
+-- revived: the revive choice, which then stands in for going back after the fight you died in
+local function Revived()
+    if not db.enabled or db.revive == "same" then
+        return
+    end
+    owed = nil
+    kindPick = nil
+    local t = Find(db.revive)
+    if t and not t.active then
+        Set(t, true)
+    end
+end
+
 local function TargetChanged()
     Learn("target")
-    if not db.enabled or (InCombatLockdown() and not db.inCombat) then
+    if not db.enabled or PlayerDead() or (InCombatLockdown() and not db.inCombat) then
         return
     end
     if EnemyTargeted() then
@@ -328,9 +373,20 @@ local function CombatStart()
     end
 end
 
+-- died, then when revived: GetTime() the revive choice is due at
+local wasDead, reviveAt
+
 -- going back waits for the fight to end, in combat it would only cost another global cooldown
 local function Tick()
-    if not db or not db.enabled or InCombatLockdown() then
+    if not db then
+        return
+    end
+    if reviveAt and GetTime() >= reviveAt and not PlayerDead()
+        and (not InCombatLockdown() or db.inCombat) then
+        reviveAt = nil
+        Revived()
+    end
+    if not db.enabled or InCombatLockdown() or PlayerDead() then
         noEnemySince = nil
         return
     end
@@ -357,6 +413,9 @@ frame:RegisterEvent("PLAYER_TARGET_CHANGED")
 frame:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
 frame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 frame:RegisterEvent("LOOT_OPENED")
+frame:RegisterEvent("PLAYER_DEAD")
+frame:RegisterEvent("PLAYER_ALIVE")
+frame:RegisterEvent("PLAYER_UNGHOST")
 frame:SetScript("OnEvent", function(self, event, arg)
     if event == "ADDON_LOADED" then
         if arg ~= "OpcowsCombatTracking" then
@@ -378,6 +437,12 @@ frame:SetScript("OnEvent", function(self, event, arg)
             db.combat = "kind"
         end
         db.beasts, db.byKind, db.retarget, db.gather, db.last, db.track = nil, nil, nil, nil, nil, nil
+        -- before 0.2 "Last fought with" was the default and switched with nothing picked: a
+        -- character still on it that never had a choice picked goes back to no change (once)
+        if not db.chosen and not db.defaultsFixed and db.combat == "last" then
+            db.combat = "same"
+        end
+        db.defaultsFixed = true
         for k, v in pairs(DEFAULTS) do
             if db[k] == nil then
                 db[k] = v
@@ -388,8 +453,19 @@ frame:SetScript("OnEvent", function(self, event, arg)
     elseif not db then
         return
     elseif event == "PLAYER_LOGIN" then
+        -- logged in as a ghost: running back to your corpse still counts as being revived
+        wasDead = PlayerDead()
         if OCT.UpdateMinimap then
             OCT.UpdateMinimap()
+        end
+    elseif event == "PLAYER_DEAD" then
+        wasDead = true
+        reviveAt = nil
+    elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+        -- PLAYER_ALIVE also fires when you release your spirit, still a ghost
+        if wasDead and not PlayerDead() then
+            wasDead = nil
+            reviveAt = GetTime() + REVIVE_DELAY
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
         CombatEnd()
@@ -446,6 +522,20 @@ SlashCmdList.OPCOWSCOMBATTRACKING = function(msg)
         local kind, how = OCT.KindOf("target")
         OCT.Print("target: " .. (kind or "unknown") .. (how and " (" .. how .. ")" or "")
             .. ", NPC ID " .. tostring(NpcID("target")) .. ". " .. OCT.KnownCount() .. " kinds learned.")
+        -- what can be read about the target, to see why it doesn't switch (ex: in an instance)
+        local function Show(v)
+            if issecret(v) then
+                return "secret"
+            end
+            return tostring(v)
+        end
+        OCT.Print("enemy " .. tostring(EnemyTargeted()) .. ", in combat " .. tostring(InCombatLockdown())
+            .. ", GUID " .. (issecret(UnitGUID("target")) and "secret" or "readable")
+            .. ", can attack " .. Show(UnitCanAttack("player", "target"))
+            .. ", dead " .. Show(UnitIsDeadOrGhost("target"))
+            .. ", type " .. Show(UnitCreatureType("target"))
+            .. ", family " .. Show(UnitCreatureFamily("target"))
+            .. ", choice " .. tostring(db.combat) .. (db.enabled and "" or ", addon off"))
     elseif low == "" then
         OCT.ToggleConfig()
     else

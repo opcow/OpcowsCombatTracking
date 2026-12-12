@@ -6,6 +6,9 @@ of the time.
 
 ## How it works
 
+Out of the box it changes nothing: every choice starts at **No change**. Pick what you want in the
+options (`/oct`).
+
 - **Target an enemy** out of combat and tracking switches to your "Enemy targeted" choice.
 - **Stop targeting an enemy** for 2 seconds, or finish a fight, and it switches to your "No enemy
   targeted" choice.
@@ -20,16 +23,26 @@ of the time.
 - **Its creature type:** Track Beasts for a beast, Track Undead for a skeleton ... No change when
   you have no track for its type, or its type isn't known yet.
 - **Last fought with:** the tracking that was on when your last fight ended.
-- **No change**, or any tracking type you have.
+- **No change** (the default), or any tracking type you have.
 
 Forever hides a live enemy mob's creature type, so the addon learns each kind of mob as you play:
 from corpses, neutral mobs and nameplates, shared by all your characters. Beasts with a family
 (Spider, Wolf ...) and enemy players are known at once; druids and shamans in an animal form count
 as beasts. `/oct kind` shows what it knows about your target.
 
+Inside instances Forever hides even which mob you've targeted, so no type can be told there. The
+**Its type unknown** column (shown with "Its creature type" picked) says what those enemies get: no
+change, last fought with, or a tracking type you pick.
+
 ## No enemy targeted
 
 **No change** (the default), **Nothing**, or any tracking type you have.
+
+## After you're revived
+
+**No change** (the default), or any tracking type you have. It's turned on a second after you're
+resurrected, take the spirit healer or run back to your corpse; after the fight if you're revived in
+combat, unless **Also switch in combat** is on.
 
 ## Commands
 
