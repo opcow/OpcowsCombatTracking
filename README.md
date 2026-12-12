@@ -1,8 +1,8 @@
 # Opcow's Combat Tracking
 
-Switches your minimap tracking by what you target, for WoW: Forever. Keep a hunter's tracking on
-for its bonus against the enemy you're fighting, and the minimap clear (or tracking herbs) the rest
-of the time.
+**Switches your minimap tracking to fit the enemy you target, and back when you're done.** For WoW:
+Forever. Keep a hunter's tracking on for its bonus against the enemy you're fighting, and the
+minimap clear (or tracking herbs) the rest of the time.
 
 ## How it works
 

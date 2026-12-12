@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Opcow's Combat Tracking
 ## Version: 0.1.0
-## Notes: Switches minimap tracking by what you target, out of combat: the enemy's type (Track Undead ...) and Find Herbs when there's no enemy.
+## Notes: Switches your minimap tracking to fit the enemy you target, and back when you're done.
 ## Author: Opcow
 ## IconTexture: Interface\Icons\Ability_Tracking
 ## AddonCompartmentFunc: OpcowsCombatTracking_OnAddonCompartmentClick

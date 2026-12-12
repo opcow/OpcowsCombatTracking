@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="70%">
+      <stop offset="0" stop-color="#2a2350"/>
+      <stop offset="0.6" stop-color="#171331"/>
+      <stop offset="1" stop-color="#0b0918"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3b0"/>
+      <stop offset="0.35" stop-color="#e2b048"/>
+      <stop offset="0.7" stop-color="#a8761c"/>
+      <stop offset="1" stop-color="#f0cf6a"/>
+    </linearGradient>
+    <radialGradient id="land" cx="45%" cy="40%" r="65%">
+      <stop offset="0" stop-color="#5f8a3c"/>
+      <stop offset="0.6" stop-color="#3d6227"/>
+      <stop offset="1" stop-color="#1f3613"/>
+    </radialGradient>
+    <radialGradient id="badge" cx="40%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#3a3448"/>
+      <stop offset="1" stop-color="#121018"/>
+    </radialGradient>
+    <radialGradient id="dot" cx="35%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#fff9c4"/>
+      <stop offset="0.5" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#b07a0c"/>
+    </radialGradient>
+    <clipPath id="map"><circle cx="230" cy="276" r="170"/></clipPath>
+    <filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+
+  <!-- background tile -->
+  <rect x="8" y="8" width="496" height="496" rx="64" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="64" fill="none" stroke="url(#gold)" stroke-width="10"/>
+
+  <!-- glow behind the minimap -->
+  <circle cx="230" cy="276" r="200" fill="#ffd23f" opacity="0.14" filter="url(#blur)"/>
+
+  <!-- the minimap -->
+  <g clip-path="url(#map)">
+    <rect x="40" y="90" width="380" height="380" fill="url(#land)"/>
+    <!-- a river and a road -->
+    <path d="M40,200 C120,230 160,180 230,220 C300,260 330,330 420,320" fill="none"
+          stroke="#3b78a8" stroke-width="26" opacity="0.85"/>
+    <path d="M110,470 C150,380 200,350 250,330 C300,310 340,250 360,90" fill="none"
+          stroke="#9c8152" stroke-width="10" stroke-dasharray="2 0" opacity="0.7"/>
+    <!-- patches of darker ground -->
+    <ellipse cx="140" cy="350" rx="60" ry="36" fill="#2c4a1b" opacity="0.6"/>
+    <ellipse cx="320" cy="170" rx="54" ry="30" fill="#2c4a1b" opacity="0.6"/>
+  </g>
+  <circle cx="230" cy="276" r="170" fill="none" stroke="#1a1208" stroke-width="10"/>
+  <circle cx="230" cy="276" r="176" fill="none" stroke="url(#gold)" stroke-width="10"/>
+
+  <!-- tracked creatures: yellow dots -->
+  <g stroke="#3a2600" stroke-width="3">
+    <circle cx="150" cy="200" r="12" fill="url(#dot)"/>
+    <circle cx="300" cy="380" r="12" fill="url(#dot)"/>
+    <circle cx="120" cy="300" r="10" fill="url(#dot)"/>
+    <circle cx="270" cy="160" r="10" fill="url(#dot)"/>
+  </g>
+
+  <!-- the targeted enemy: a red dot in a gold target ring -->
+  <circle cx="320" cy="250" r="46" fill="#ff3b30" opacity="0.25" filter="url(#soft)"/>
+  <circle cx="320" cy="250" r="34" fill="none" stroke="#ffe08a" stroke-width="6"/>
+  <path d="M320,206 V226 M320,274 V294 M276,250 H296 M344,250 H364" stroke="#ffe08a"
+        stroke-width="6" stroke-linecap="round"/>
+  <circle cx="320" cy="250" r="14" fill="#e0281e" stroke="#3a0505" stroke-width="3"/>
+
+  <!-- player arrow in the middle -->
+  <path d="M230,250 L248,298 L230,288 L212,298 Z" fill="#ffffff" stroke="#1a1208" stroke-width="4"
+        stroke-linejoin="round"/>
+
+  <!-- tracking button on the minimap's rim: a paw print -->
+  <circle cx="392" cy="118" r="70" fill="#000" opacity="0.45" filter="url(#soft)"/>
+  <circle cx="390" cy="114" r="64" fill="url(#badge)" stroke="url(#gold)" stroke-width="8"/>
+  <g fill="#f0cf6a">
+    <ellipse cx="390" cy="134" rx="24" ry="20"/>
+    <ellipse cx="362" cy="106" rx="9" ry="12" transform="rotate(-20 362 106)"/>
+    <ellipse cx="380" cy="90" rx="9" ry="12" transform="rotate(-6 380 90)"/>
+    <ellipse cx="400" cy="90" rx="9" ry="12" transform="rotate(6 400 90)"/>
+    <ellipse cx="418" cy="106" rx="9" ry="12" transform="rotate(20 418 106)"/>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#fff8d6">
+    <path d="M66,66 l6,20 l20,6 l-20,6 l-6,20 l-6,-20 l-20,-6 l20,-6 z"/>
+    <path d="M462,250 l4,13 l13,4 l-13,4 l-4,13 l-4,-13 l-13,-4 l13,-4 z" opacity="0.8"/>
+    <path d="M60,440 l4,13 l13,4 l-13,4 l-4,13 l-4,-13 l-13,-4 l13,-4 z" opacity="0.7"/>
+  </g>
+</svg>
