@@ -1,8 +1,17 @@
 # Opcow's Combat Tracking
 
 **Switches your minimap tracking to fit the enemy you target, and back when you're done.** For WoW:
-Forever. Keep a hunter's tracking on for its bonus against the enemy you're fighting, and the
-minimap clear (or tracking herbs) the rest of the time.
+Forever.
+
+## For hunters with Improved Tracking
+
+The Survival talent **Improved Tracking** raises all your damage by up to 5% against the creature
+type you're tracking: Beasts, Demons, Dragonkin, Elementals, Giants, Humanoids or Undead. You only
+get it if the right tracking is on, and switching by hand before every pull is easy to forget.
+
+Pick "Its creature type" and targeting a skeleton turns on Track Undead, targeting a wolf turns on
+Track Beasts, and so on. When the fight's over it switches back to what you like on the rest of the
+time: nothing, so the dots don't cover quest givers on the minimap, or Find Herbs.
 
 ## How it works
 
